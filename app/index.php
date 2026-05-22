@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="author" content="Badr Agrad, Naim Chefirat, Boubakar Mesbahi">
     <meta name="description" content="projet programmation web site de cinema">
     <script src="https://kit.fontawesome.com/927b94a7cf.js" crossorigin="anonymous"></script>
     
