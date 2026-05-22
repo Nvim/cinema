@@ -1,12 +1,12 @@
 version: '3'
 services:
   db:
-    image: mysql:latest
+    image: mysql:8.0.32
     environment:
-      MYSQL_DATABASE: cinema
-      MYSQL_USER: docker_user
-      MYSQL_PASSWORD: password
-      MYSQL_ALLOW_EMPTY_PASSWORD: 1
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     volumes:
       - "./db:/docker-entrypoint-initdb.d" 
     networks:
@@ -21,6 +21,8 @@ services:
       - 8080:80
     networks:
         - lamp-docker
+    env_file:
+      - .env
   phpmyadmin:
     depends_on:
       - db
