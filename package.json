@@ -1,0 +1,20 @@
+{
+    "name": "cinema",
+    "version": "1.0.0",
+    "description": "Cinema reservation application",
+    "private": true,
+    "scripts": {
+        "prepare": "husky"
+    },
+    "dependencies": {
+        "@fortawesome/fontawesome-free": "6.5.2",
+        "jquery": "3.7.1",
+        "qrcodejs": "1.0.0",
+        "swiper": "11.1.4"
+    },
+    "devDependencies": {
+        "@commitlint/cli": "19.3.0",
+        "@commitlint/config-conventional": "19.2.2",
+        "husky": "9.1.4"
+    }
+}
