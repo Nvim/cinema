@@ -1,0 +1,7 @@
+services:
+  www:
+    build:
+      context: .
+      dockerfile: build/php/Dockerfile
+    volumes:
+      - "./app:/var/www/html"

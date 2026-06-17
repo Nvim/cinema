@@ -1,0 +1,151 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php-lint:
+    name: PHP Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+
+      - name: Run php -l on all PHP files
+        run: |
+          find . -type f -name '*.php' \
+            -not -path './vendor/*' \
+            -not -path './node_modules/*' \
+            -print0 | xargs -0 -n1 php -l
+
+  phpstan:
+    name: PHPStan
+    runs-on: ubuntu-latest
+    needs: php-lint
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --no-progress
+
+      - name: Run PHPStan
+        run: vendor/bin/phpstan analyse --configuration=phpstan.neon --no-progress
+
+  phpcs:
+    name: PHPCS
+    runs-on: ubuntu-latest
+    needs: php-lint
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --no-progress
+
+      - name: Run PHPCS
+        run: vendor/bin/phpcs --standard=phpcs.xml
+
+  composer-audit:
+    name: Composer Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --no-progress
+
+      - name: Run composer audit
+        run: composer audit
+
+  docker-build-test:
+    name: Docker Build Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build PHP image
+        run: docker buildx build -f build/php/Dockerfile -t cinema-www:test .
+
+  db-integration-test:
+    name: DB Integration Test
+    runs-on: ubuntu-latest
+    needs: docker-build-test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create .env file
+        run: cp .env.example .env
+
+      - name: Start services
+        run: docker compose up -d --build
+
+      - name: Wait for services to be ready
+        timeout-minutes: 5
+        run: |
+          set -a
+          source .env
+          set +a
+          for i in {1..60}; do
+            www_ready=false
+            db_ready=false
+            if docker compose exec -T www curl -fsS http://localhost:8080/ > /dev/null 2>&1; then
+              www_ready=true
+            fi
+            if docker compose exec -T db mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" -e "SELECT 1;" > /dev/null 2>&1; then
+              db_ready=true
+            fi
+            if [ "$www_ready" = "true" ] && [ "$db_ready" = "true" ]; then
+              echo "www and db are ready"
+              exit 0
+            fi
+            echo "Waiting for services... www=$www_ready db=$db_ready ($i)"
+            sleep 5
+          done
+          echo "Services did not become ready in time"
+          docker compose ps
+          docker compose logs
+          exit 1
+
+      - name: Copy integration test into container
+        run: |
+          docker compose cp tests/integration/db_test.php www:/tmp/db_test.php
+          docker compose exec -T --user root www chmod 644 /tmp/db_test.php
+
+      - name: Run DB integration test
+        run: docker compose exec -T www php /tmp/db_test.php
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

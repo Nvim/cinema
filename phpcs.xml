@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<ruleset name="Cinema PSR-12">
+    <description>Enforce PSR-12 coding standard for the Cinema application.</description>
+    <arg name="extensions" value="php"/>
+    <file>app/include</file>
+    <file>app/index.php</file>
+    <file>app/login.php</file>
+    <file>app/signup.php</file>
+    <file>app/profile.php</file>
+    <file>app/cinema.php</file>
+    <file>app/ordermovie.php</file>
+    <file>app/qr-code.php</file>
+    <rule ref="PSR12"/>
+    <exclude-pattern>vendor/</exclude-pattern>
+    <exclude-pattern>node_modules/</exclude-pattern>
+</ruleset>
