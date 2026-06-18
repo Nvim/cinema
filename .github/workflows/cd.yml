@@ -75,8 +75,10 @@ jobs:
             # Sync compose/env changes from the repo (assumes /opt/cinema is a git clone)
             git pull
             # Pull the newly built image and restart the stack
+            # The monitoring-host profile enables node-exporter + cAdvisor,
+            # which need host access and only run on the (rootful) server.
             docker compose -f docker-compose.yml pull
-            docker compose -f docker-compose.yml up -d
+            docker compose -f docker-compose.yml --profile monitoring-host up -d
             # Simple health check
             docker compose -f docker-compose.yml exec -T www php -l /var/www/html/index.php
             echo "Staging deployment completed"

@@ -31,6 +31,7 @@ services:
       - .env
     volumes:
       - "applogs:/var/log/app"
+      - "wwwlogs:/var/log/apache2"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/"]
       interval: 30s
@@ -74,12 +75,11 @@ services:
 
   promtail:
     image: grafana/promtail:2.9.10
-    user: "0:0"
+    user: "1000:1000"
     command: -config.file=/etc/promtail/config.yaml
     volumes:
       - "./monitoring/promtail-config.yml:/etc/promtail/config.yaml:ro"
-      - "/var/run/docker.sock:/var/run/docker.sock:ro"
-      - "/var/lib/docker/containers:/var/lib/docker/containers:ro"
+      - "wwwlogs:/var/log/apache2:ro"
       - "applogs:/var/log/app:ro"
     networks:
       - lamp-docker
@@ -115,6 +115,7 @@ services:
 
   node-exporter:
     image: prom/node-exporter:v1.8.1
+    profiles: [monitoring-host]
     pid: host
     volumes:
       - /proc:/host/proc:ro
@@ -149,6 +150,7 @@ services:
 
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:v0.49.1
+    profiles: [monitoring-host]
     privileged: true
     volumes:
       - /:/rootfs:ro
@@ -195,6 +197,7 @@ networks:
 
 volumes:
   applogs:
+  wwwlogs:
   grafana-data:
   prometheus-data:
   alertmanager-data:
