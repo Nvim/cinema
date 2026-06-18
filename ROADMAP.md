@@ -114,14 +114,14 @@
 
 ### 5.3 Metrics & Alerting
 
-- [ ] **Prometheus** + **node_exporter** on the host: CPU, RAM, disk for the server
-- [ ] **mysqld_exporter**: MySQL metrics (connections, slow queries, replication lag)
-- [ ] **Apache exporter** or PHP-FPM metrics endpoint
-- [ ] **Alertmanager** rules:
-  - [ ] MySQL connection count > 80% of max
-  - [ ] PHP 5xx error rate > 5% over 5 minutes
-  - [ ] Disk usage > 85%
-  - [ ] Container restart count > 3 in 30 minutes
+- [x] **Prometheus** + **node_exporter** on the host: CPU, RAM, disk for the server
+- [x] **mysqld_exporter**: MySQL metrics (connections, slow queries, replication lag)
+- [x] **Apache exporter** or PHP-FPM metrics endpoint
+- [x] **Alertmanager** rules:
+  - [x] MySQL connection count > 80% of max
+  - [x] PHP 5xx error rate > 5% over 5 minutes
+  - [x] Disk usage > 85%
+  - [x] Container restart count > 3 in 30 minutes
 
 ### 5.4 Dashboards (Grafana)
 
