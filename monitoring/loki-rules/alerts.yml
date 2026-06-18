@@ -1,0 +1,23 @@
+# Loki ruler alerting rules.
+# These evaluate LogQL queries over the access logs Promtail ships to Loki and
+# fire alerts to the same Alertmanager Prometheus uses.
+groups:
+  - name: apache-errors
+    rules:
+      - alert: Apache5xxErrorRateHigh
+        # apache-exporter exposes no per-status counters, so the 5xx rate is
+        # derived from the JSON access logs (the `status` label is extracted by
+        # Promtail). clamp_min avoids a divide-by-zero / false positive when
+        # there is no traffic.
+        expr: |
+          (
+            sum(rate({job="apache-access", status=~"5.."}[5m]))
+              /
+            clamp_min(sum(rate({job="apache-access"}[5m])), 1)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Apache 5xx error rate above 5%"
+          description: "More than 5% of requests returned a 5xx status over the last 5 minutes."

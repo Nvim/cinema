@@ -1,0 +1,39 @@
+# Prometheus alerting rules for the Cinema stack.
+# The "PHP 5xx error rate" alert is defined in monitoring/loki-rules/alerts.yml
+# instead, because apache-exporter only exposes aggregate totals (no per-status
+# counters) while the JSON access logs in Loki carry the status code label.
+groups:
+  - name: cinema-alerts
+    rules:
+      - alert: MysqlConnectionUsageHigh
+        expr: mysql_global_status_threads_connected / mysql_global_variables_max_connections > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "MySQL connection usage above 80%"
+          description: "Connected threads are using {{ $value | humanizePercentage }} of max_connections on {{ $labels.instance }}."
+
+      - alert: HostDiskUsageHigh
+        expr: |
+          (
+            1 -
+            node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|aufs|devtmpfs|devfs|iso9660|nsfs",mountpoint!~"/proc.*|/sys.*"}
+              /
+            node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|aufs|devtmpfs|devfs|iso9660|nsfs",mountpoint!~"/proc.*|/sys.*"}
+          ) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk usage above 85% on {{ $labels.mountpoint }}"
+          description: "Filesystem {{ $labels.device }} mounted at {{ $labels.mountpoint }} is {{ $value | humanize }}% full."
+
+      - alert: ContainerRestartLoop
+        expr: changes(container_start_time_seconds{name!="",name!="/",image!=""}[30m]) > 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.name }} restarting repeatedly"
+          description: "Container {{ $labels.name }} (image {{ $labels.image }}) restarted more than 3 times in the last 30 minutes."
