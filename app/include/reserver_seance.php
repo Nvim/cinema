@@ -2,7 +2,10 @@
 
 //le script récupère l'id du film (movie) et le numéro de la table des séances associées à ce film (index).
 //il instance ensuite un objet Film pour réucpérer le tableau contenant les lignes de la table
+require_once __DIR__ . '/logger.php';
+
 if(!isset($_POST["mode"]) || !isset($_POST["index"])){
+    app_log('reservation', 'warning', ['result' => 'invalid_request']);
     echo "POST parameters unset";
     exit();
 }
@@ -21,6 +24,7 @@ if ($_POST["mode"] == "film"){
 
     session_start();
     if (!isset($_SESSION["IdClient"])) {
+        app_log('reservation', 'warning', ['result' => 'not_authenticated', 'mode' => 'film']);
         echo "notLogedIn";
         exit();
     }
@@ -59,6 +63,7 @@ else if($_POST["mode"] == "cine"){
 
     session_start();
     if (!isset($_SESSION["IdClient"])) {
+        app_log('reservation', 'warning', ['result' => 'not_authenticated', 'mode' => 'cine']);
         echo "notLogedIn";
         exit();
     }

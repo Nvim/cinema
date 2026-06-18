@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/logger.php';
+
 
 //retourne true si l'un des champs n'a pas été rempli
 function emptyInput($nom, $prenom, $email, $mdp, $remdp){
@@ -52,6 +54,7 @@ function emailTaken($conn, $email){
 
     $statement = mysqli_stmt_init($conn);
     if(!mysqli_stmt_prepare($statement, $sql)){
+        app_log('auth_sql_error', 'error', ['email' => $email, 'context' => 'email_taken']);
         header("location: ../signup.php?error=sqlerror");
         exit();
     }
@@ -76,6 +79,7 @@ function createUser($conn, $nom, $prenom, $email, $mdp){
 
     $statement = mysqli_stmt_init($conn);
     if(!mysqli_stmt_prepare($statement, $sql)){
+        app_log('signup_failed', 'error', ['email' => $email, 'reason' => 'sql_error']);
         header("location: ../signup.php?error=sqlerror");
         exit();
     }
@@ -83,6 +87,7 @@ function createUser($conn, $nom, $prenom, $email, $mdp){
     mysqli_stmt_execute($statement);
 
     mysqli_stmt_close($statement);
+    app_log('signup_success', 'info', ['email' => $email]);
     header("location: ../profile.php");
     exit();
 }
@@ -91,6 +96,7 @@ function loginUser($conn, $email, $mdp){
     $emailTaken = emailTaken($conn, $email); //true si le mail est présent dans la db
 
     if ($emailTaken === false){
+        app_log('login_failed', 'warning', ['email' => $email, 'reason' => 'unknown_email']);
         header("location: ../login.php?error=unknownemail");
         exit();
     }
@@ -99,6 +105,7 @@ function loginUser($conn, $email, $mdp){
 
     $statement = mysqli_stmt_init($conn);
     if(!mysqli_stmt_prepare($statement, $sql)){
+        app_log('login_failed', 'error', ['email' => $email, 'reason' => 'sql_error']);
         header("location: ../login.php?error=sqlerror");
         exit();
     }
@@ -112,6 +119,7 @@ function loginUser($conn, $email, $mdp){
 
     //vérifie que le mot de passe saisi correspond à celui dans la bd:
     if(password_verify($mdp, $hash) === false){
+        app_log('login_failed', 'warning', ['email' => $email, 'reason' => 'wrong_password']);
         header("location: ../login.php?error=wrongpwd");
         exit();
     }
@@ -124,6 +132,7 @@ function loginUser($conn, $email, $mdp){
     $_SESSION["PrenomClient"] = $row["PrenomClient"];
     $_SESSION["EmailClient"] = $row["EmailClient"];
 
+    app_log('login_success', 'info', ['email' => $email]);
     header("location: ../profile.php"); //renvoie l'utilisateur à l'accueil
     exit();
 }
@@ -171,6 +180,7 @@ function reserverSeance($conn, $idClient, $idSéance){
     $array = getReservationsClient($conn, $idClient); //contenu de la table réservation pour ce client
     for ($i = 0; $i < count($array); $i++){
         if($array[$i][3] == $idSéance){ //la séance a déjà été réservée par le client
+            app_log('reservation', 'warning', ['seance_id' => $idSéance, 'result' => 'already_reserved']);
             return 1;
         }
     }
@@ -179,12 +189,14 @@ function reserverSeance($conn, $idClient, $idSéance){
 
     $statement = mysqli_stmt_init($conn);
     if (!mysqli_stmt_prepare($statement, $sql)) {
+        app_log('reservation', 'error', ['seance_id' => $idSéance, 'result' => 'sql_error']);
         return 2;
     }
     mysqli_stmt_bind_param($statement, "sii", $date, $idClient, $idSéance);
     mysqli_stmt_execute($statement);
 
     mysqli_stmt_close($statement);
+    app_log('reservation', 'info', ['seance_id' => $idSéance, 'result' => 'success']);
     return 0;
 }
 
