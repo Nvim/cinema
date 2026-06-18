@@ -131,8 +131,9 @@ services:
 
   mysqld-exporter:
     image: prom/mysqld-exporter:v0.15.1
-    environment:
-      DATA_SOURCE_NAME: "${MYSQL_EXPORTER_USER}:${MYSQL_EXPORTER_PASSWORD}@(db:3306)/"
+    command:
+      - "--mysqld.address=db:3306"
+      - "--mysqld.username=${MYSQL_EXPORTER_USER}:${MYSQL_EXPORTER_PASSWORD}"
     networks:
       - lamp-docker
     depends_on:

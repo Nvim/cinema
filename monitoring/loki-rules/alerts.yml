@@ -7,14 +7,9 @@ groups:
       - alert: Apache5xxErrorRateHigh
         # apache-exporter exposes no per-status counters, so the 5xx rate is
         # derived from the JSON access logs (the `status` label is extracted by
-        # Promtail). clamp_min avoids a divide-by-zero / false positive when
-        # there is no traffic.
-        expr: |
-          (
-            sum(rate({job="apache-access", status=~"5.."}[5m]))
-              /
-            clamp_min(sum(rate({job="apache-access"}[5m])), 1)
-          ) > 0.05
+        # Promtail). Without clamp_min (unsupported in Loki 2.9 ruler), a
+        # no-traffic period yields 0/0 = NaN which never fires the alert.
+        expr: 'sum(rate({job="apache-access", status=~"5.."}[5m])) / sum(rate({job="apache-access"}[5m])) > 0.05'
         for: 5m
         labels:
           severity: critical

@@ -37,7 +37,6 @@ schema_config:
         period: 24h
 
 ruler:
-  enable: true
   enable_api: true
   alertmanager_url: http://alertmanager:9093
   rule_path: /loki/rules-scratch

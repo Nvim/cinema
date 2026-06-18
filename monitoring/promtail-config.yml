@@ -20,6 +20,7 @@ scrape_configs:
     static_configs:
       - targets: [localhost]
         labels:
+          job: apache-access
           source: apache
           __path__: /var/log/apache2/access.log
     pipeline_stages:
@@ -38,18 +39,17 @@ scrape_configs:
     static_configs:
       - targets: [localhost]
         labels:
+          job: apache-error
           source: apache
+          level: error
           __path__: /var/log/apache2/error.log
-    pipeline_stages:
-      - static_labels:
-          labels:
-            level: error
 
   # 3. Application structured events (auth + reservations) from shared volume.
   - job_name: app-events
     static_configs:
       - targets: [localhost]
         labels:
+          job: app-events
           source: app
           __path__: /var/log/app/events.log
     pipeline_stages:

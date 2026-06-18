@@ -38,6 +38,7 @@ RUN echo 'ServerName localhost' >> /etc/apache2/apache2.conf && \
     rm -f /var/log/apache2/access.log /var/log/apache2/error.log /var/log/apache2/other_vhosts_access.log && \
     useradd -m -u 1000 appuser && \
     mkdir -p /var/run/apache2 /var/log/apache2 /var/lock/apache2 /var/log/app && \
-    chown -R appuser:appuser /var/run/apache2 /var/log/apache2 /var/lock/apache2 /var/log/app /var/www/html
+    chown -R appuser:appuser /var/run/apache2 /var/log/apache2 /var/lock/apache2 /var/log/app /var/www/html && \
+    chmod 1777 /var/log/app
 
 USER appuser
