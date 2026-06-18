@@ -1,0 +1,86 @@
+# Promtail collects three log streams for the Cinema PHP/Apache service:
+#   1. apache-access  - www container stdout  (JSON access log)
+#   2. apache-error   - www container stderr  (Apache/PHP error log text)
+#   3. app-events     - shared volume file    (structured JSON app events)
+# All three are pushed to Loki and surfaced in the Grafana dashboard.
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  # 1. Apache access logs: stdout, parsed as JSON -> method/status labels.
+  - job_name: apache-access
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+        filters:
+          - name: label
+            values: ["com.docker.compose.service=www"]
+    relabel_configs:
+      - source_labels: ["__meta_docker_container_name"]
+        regex: "/(.*)"
+        target_label: container
+      - source_labels: ["__meta_docker_container_label_com_docker_compose_project"]
+        target_label: project
+    pipeline_stages:
+      - docker: {}
+      - match:
+          selector: '{stream="stdout"}'
+          action: keep
+      - json:
+          expressions:
+            method: method
+            status: status
+            uri: uri
+            duration_us: duration_us
+      - labels:
+          method:
+          status:
+
+  # 2. Apache/PHP error logs: stderr, kept as plain text.
+  - job_name: apache-error
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+        filters:
+          - name: label
+            values: ["com.docker.compose.service=www"]
+    relabel_configs:
+      - source_labels: ["__meta_docker_container_name"]
+        regex: "/(.*)"
+        target_label: container
+    pipeline_stages:
+      - docker: {}
+      - match:
+          selector: '{stream="stderr"}'
+          action: keep
+      - static_labels:
+          labels:
+            source: apache-error
+
+  # 3. Application structured events (auth + reservations) from shared volume.
+  - job_name: app-events
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: app-events
+          source: app
+          __path__: /var/log/app/events.log
+    pipeline_stages:
+      - json:
+          expressions:
+            event: event
+            level: level
+            ts: ts
+      - labels:
+          event:
+          level:
+      - timestamp:
+          source: ts
+          format: RFC3339

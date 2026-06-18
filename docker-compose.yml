@@ -27,6 +27,8 @@ services:
         - lamp-docker
     env_file:
       - .env
+    volumes:
+      - "applogs:/var/log/app"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/"]
       interval: 30s
@@ -51,6 +53,65 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+
+  loki:
+    image: grafana/loki:2.9.10
+    ports:
+      - "3100:3100"
+    volumes:
+      - "./monitoring/loki-config.yml:/etc/loki/local-config.yaml:ro"
+    networks:
+      - lamp-docker
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3100/ready | grep -q ready || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  promtail:
+    image: grafana/promtail:2.9.10
+    user: "0:0"
+    command: -config.file=/etc/promtail/config.yaml
+    volumes:
+      - "./monitoring/promtail-config.yml:/etc/promtail/config.yaml:ro"
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+      - "/var/lib/docker/containers:/var/lib/docker/containers:ro"
+      - "applogs:/var/log/app:ro"
+    networks:
+      - lamp-docker
+    depends_on:
+      - loki
+
+  grafana:
+    image: grafana/grafana-oss:11.2.2
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - "./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro"
+      - "./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro"
+      - "grafana-data:/var/lib/grafana"
+    networks:
+      - lamp-docker
+    depends_on:
+      - loki
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
 networks:
   lamp-docker:
     driver: bridge
+
+volumes:
+  applogs:
+  grafana-data:
